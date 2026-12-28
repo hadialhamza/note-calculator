@@ -78,6 +78,20 @@ class SettingsViewModel(private val preferencesRepository: PreferencesRepository
         _uiState.update { it.copy(saveFailed = false) }
     }
 
+    /**
+     * Discards unsaved bundle-size drafts and transient error flags when closing the sheet.
+     */
+    fun resetTransientState() {
+        _uiState.update { current ->
+            current.copy(
+                bundleSizeInput = current.settings.defaultBundleSize.toString(),
+                bundleSizeError = false,
+                isBundleSizeDirty = false,
+                saveFailed = false
+            )
+        }
+    }
+
     private fun persist(action: suspend () -> Unit) {
         viewModelScope.launch {
             try {
