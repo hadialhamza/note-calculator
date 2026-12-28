@@ -34,4 +34,8 @@ class RoomHistoryRepository(private val dao: CashSessionDao, private val ioDispa
     override suspend fun deleteSession(id: Long) = withContext(ioDispatcher) {
         dao.deleteById(id)
     }
+
+    override suspend fun deleteAllSessions() = withContext(ioDispatcher) {
+        dao.deleteAll()
+    }
 }

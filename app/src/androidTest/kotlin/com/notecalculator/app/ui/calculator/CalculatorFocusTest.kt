@@ -29,6 +29,7 @@ class CalculatorFocusTest {
             NoteTheme(language = Language.EN) {
                 CalculatorScreen(
                     state = state,
+                    isSharing = false,
                     onUpdateCount = { _, _, _ -> },
                     onStepCount = { _, _, _ -> },
                     onToggleBundleMode = {},
@@ -37,7 +38,6 @@ class CalculatorFocusTest {
                     onCopyClick = {},
                     onShareClick = {},
                     onResetAll = {},
-                    onClearFeedback = {},
                     onOpenHistory = {},
                     onOpenSettings = {}
                 )

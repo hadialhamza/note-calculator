@@ -62,6 +62,12 @@ class RoomHistoryRepositoryTest {
         repository.deleteSession(savedId)
         assertNull(repository.getSessionById(savedId))
         assertEquals(0, repository.observeSessions().first().size)
+
+        repository.saveSession(session.copy(id = 0L, title = "One"))
+        repository.saveSession(session.copy(id = 0L, title = "Two"))
+        assertEquals(2, repository.observeSessions().first().size)
+        repository.deleteAllSessions()
+        assertEquals(0, repository.observeSessions().first().size)
     }
 
     @Test(expected = IllegalArgumentException::class)
@@ -117,6 +123,10 @@ class RoomHistoryRepositoryTest {
 
         override suspend fun deleteById(id: Long) {
             store.update { current -> current.filterNot { it.session.id == id } }
+        }
+
+        override suspend fun deleteAll() {
+            store.value = emptyList()
         }
     }
 }

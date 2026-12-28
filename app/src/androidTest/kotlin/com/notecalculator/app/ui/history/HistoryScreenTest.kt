@@ -24,6 +24,7 @@ class HistoryScreenTest {
             NoteTheme(language = Language.EN) {
                 HistoryScreen(
                     state = HistoryUiState(settings = AppSettings(language = Language.EN, useBengaliNumerals = false)),
+                    isSharing = false,
                     onBack = {},
                     onSearchQueryChange = {},
                     onSelectSession = {},
@@ -58,6 +59,7 @@ class HistoryScreenTest {
                         filteredSessions = listOf(session),
                         settings = AppSettings(language = Language.EN, useBengaliNumerals = false)
                     ),
+                    isSharing = false,
                     onBack = {},
                     onSearchQueryChange = {},
                     onSelectSession = { selectedId = it?.id },

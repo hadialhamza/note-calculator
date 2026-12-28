@@ -4,7 +4,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * Spacing and hairline stroke tokens for consistent neo-bank minimal rhythm.
+ * Spacing, compact control heights, and hairline stroke tokens for Neo-Bank Fintech density.
  */
 data class NoteSpacing(
     val xxs: Dp = 2.dp,
@@ -15,7 +15,12 @@ data class NoteSpacing(
     val xl: Dp = 20.dp,
     val xxl: Dp = 24.dp,
     val hairline: Dp = 1.dp,
-    val minTouchTarget: Dp = 48.dp
+    val topBarHeight: Dp = 52.dp,
+    val controlHeight: Dp = 36.dp,
+    val inputHeight: Dp = 40.dp,
+    val buttonHeight: Dp = 40.dp,
+    val dockHeight: Dp = 60.dp,
+    val minTouchTarget: Dp = 44.dp
 ) {
     companion object {
         val Default = NoteSpacing()

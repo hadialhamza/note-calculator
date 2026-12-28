@@ -35,15 +35,15 @@ private val BanglaTypography: NoteTypography = buildTypographyFor(NoteFonts.Hind
 private val EnglishTypography: NoteTypography = buildTypographyFor(NoteFonts.PlusJakartaSans)
 
 private fun buildTypographyFor(uiFont: FontFamily) = NoteTypography(
-    displayTotal = monoStyle(FontWeight.Bold, sizeSp = 30, lineHeightSp = 36),
-    title = uiStyle(uiFont, FontWeight.Bold, sizeSp = 18, lineHeightSp = 24),
-    sectionLabel = uiStyle(uiFont, FontWeight.SemiBold, sizeSp = 13, lineHeightSp = 18),
-    body = uiStyle(uiFont, FontWeight.Normal, sizeSp = 14, lineHeightSp = 20),
-    bodySmall = uiStyle(uiFont, FontWeight.Medium, sizeSp = 12, lineHeightSp = 16),
+    displayTotal = monoStyle(FontWeight.Bold, sizeSp = 28, lineHeightSp = 32),
+    title = uiStyle(uiFont, FontWeight.Bold, sizeSp = 17, lineHeightSp = 22),
+    sectionLabel = uiStyle(uiFont, FontWeight.SemiBold, sizeSp = 12, lineHeightSp = 16),
+    body = uiStyle(uiFont, FontWeight.Normal, sizeSp = 13, lineHeightSp = 18),
+    bodySmall = uiStyle(uiFont, FontWeight.Medium, sizeSp = 11, lineHeightSp = 15),
     label = uiStyle(uiFont, FontWeight.SemiBold, sizeSp = 12, lineHeightSp = 16),
-    monoDenomination = monoStyle(FontWeight.Bold, sizeSp = 14, lineHeightSp = 18),
-    monoInput = monoStyle(FontWeight.SemiBold, sizeSp = 15, lineHeightSp = 20),
-    monoSubtotal = monoStyle(FontWeight.SemiBold, sizeSp = 13, lineHeightSp = 18),
+    monoDenomination = monoStyle(FontWeight.Bold, sizeSp = 13, lineHeightSp = 16),
+    monoInput = monoStyle(FontWeight.SemiBold, sizeSp = 14, lineHeightSp = 18),
+    monoSubtotal = monoStyle(FontWeight.SemiBold, sizeSp = 12, lineHeightSp = 16),
     monoSmall = monoStyle(FontWeight.Medium, sizeSp = 11, lineHeightSp = 14)
 )
 

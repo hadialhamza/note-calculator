@@ -1,12 +1,13 @@
 package com.notecalculator.app.ui.calculator
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -14,13 +15,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.notecalculator.app.R
 import com.notecalculator.app.domain.format.NumeralFormatter
 import com.notecalculator.app.domain.model.TargetVariance
 import com.notecalculator.app.ui.theme.NoteTheme
 
 /**
- * Sticky high-contrast Emerald & Charcoal summary card prioritizing Grand Total and Amount in Words.
+ * Compact high-contrast Emerald & Charcoal summary card prioritizing Grand Total and Amount in Words.
  */
 @Composable
 fun SummaryCard(
@@ -34,7 +39,6 @@ fun SummaryCard(
     val colors = NoteTheme.colors
     val typography = NoteTheme.typography
     val strings = NoteTheme.strings
-    val shapes = NoteTheme.shapes
     val gradient = Brush.linearGradient(listOf(colors.totalCardStart, colors.totalCardEnd))
     val totalText = NumeralFormatter.formatTaka(grandTotal, useBengaliNumerals)
     val notesText = strings.formatNotesCount(
@@ -45,10 +49,10 @@ fun SummaryCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(shapes.heroCard)
+            .clip(NoteTheme.shapes.heroCard)
             .background(gradient)
-            .padding(horizontal = 18.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -67,45 +71,81 @@ fun SummaryCard(
         BasicText(
             text = totalText,
             style = typography.displayTotal.copy(color = colors.totalCardText),
-            maxLines = 1
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
         BasicText(
             text = amountInWords,
-            style = typography.bodySmall.copy(color = colors.totalCardWords)
+            style = typography.bodySmall.copy(color = colors.totalCardWords),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
         )
         if (targetVariance !is TargetVariance.None) {
-            VarianceBadge(variance = targetVariance, useBengaliNumerals = useBengaliNumerals)
+            VarianceBadge(
+                variance = targetVariance,
+                useBengaliNumerals = useBengaliNumerals,
+                modifier = Modifier.padding(top = 4.dp)
+            )
         }
     }
 }
 
 @Composable
-private fun VarianceBadge(variance: TargetVariance, useBengaliNumerals: Boolean) {
+internal fun VarianceBadge(variance: TargetVariance, useBengaliNumerals: Boolean, modifier: Modifier = Modifier) {
     val colors = NoteTheme.colors
     val strings = NoteTheme.strings
-    val (bg, fg, label) = when (variance) {
-        TargetVariance.ExactMatch -> Triple(colors.matchContainer, colors.match, strings.targetMatch)
+    val (bg, fg, iconRes, label) = when (variance) {
+        TargetVariance.ExactMatch -> VarianceVisual(
+            colors.matchContainer,
+            colors.match,
+            R.drawable.ic_phosphor_check_circle,
+            strings.targetMatch
+        )
         is TargetVariance.Surplus -> {
             val amt = NumeralFormatter.formatTaka(variance.amount, useBengaliNumerals)
-            Triple(colors.surplusContainer, colors.surplus, "${strings.targetSurplusPrefix}$amt")
+            VarianceVisual(
+                colors.surplusContainer,
+                colors.surplus,
+                R.drawable.ic_phosphor_check_circle,
+                "${strings.targetSurplusPrefix}$amt"
+            )
         }
         is TargetVariance.Shortage -> {
             val amt = NumeralFormatter.formatTaka(variance.amount, useBengaliNumerals)
-            Triple(colors.shortageContainer, colors.shortage, "${strings.targetShortagePrefix}$amt")
+            VarianceVisual(
+                colors.shortageContainer,
+                colors.shortage,
+                R.drawable.ic_phosphor_warning_circle,
+                "${strings.targetShortagePrefix}$amt"
+            )
         }
         TargetVariance.None -> return
     }
-    Box(
-        modifier = Modifier
-            .padding(top = 4.dp)
-            .clip(RoundedCornerShape(8.dp))
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(6.dp))
             .background(bg)
-            .padding(horizontal = 10.dp, vertical = 4.dp)
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
+        Image(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(fg),
+            modifier = Modifier.size(12.dp)
+        )
         BasicText(
             text = label,
-            style = NoteTheme.typography.label.copy(color = fg),
+            style = NoteTheme.typography.bodySmall.copy(color = fg),
             maxLines = 1
         )
     }
 }
+
+private data class VarianceVisual(
+    val background: androidx.compose.ui.graphics.Color,
+    val foreground: androidx.compose.ui.graphics.Color,
+    val iconRes: Int,
+    val label: String
+)

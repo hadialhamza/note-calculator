@@ -6,11 +6,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -32,14 +33,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.notecalculator.app.R
 import com.notecalculator.app.domain.validation.InputLimits
 import com.notecalculator.app.ui.theme.NoteTheme
 
 /**
- * `-` / numeric input / `+` stepper control with synchronous digit/length filtering,
- * zero haptics, and sequential IME focus support.
+ * Compact `-` / numeric input / `+` stepper with subtle hairline dividers,
+ * synchronous digit/length filtering, zero haptics, and sequential IME focus support.
  */
 @Composable
 fun CountStepper(
@@ -52,18 +54,20 @@ fun CountStepper(
     imeAction: ImeAction,
     onImeAction: () -> Unit,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
     focusRequester: FocusRequester? = null,
     inputTestTag: String? = null
 ) {
     val colors = NoteTheme.colors
     val shapes = NoteTheme.shapes
     val spacing = NoteTheme.spacing
+    val stepperHeight = if (compact) COMPACT_STEPPER_HEIGHT else spacing.controlHeight
     val textState = rememberSyncedTextFieldState(value = valueText, onValueChange = onValueChange)
     val digitsFilter = remember { DigitsOnlyInputTransformation(InputLimits.MAX_COUNT_DIGITS) }
 
     Row(
         modifier = modifier
-            .heightIn(min = spacing.minTouchTarget)
+            .height(stepperHeight)
             .clip(shapes.input)
             .background(colors.surfaceSubtle)
             .border(spacing.hairline, colors.border, shapes.input),
@@ -74,12 +78,13 @@ fun CountStepper(
             .padding(horizontal = 4.dp)
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .then(if (inputTestTag != null) Modifier.testTag(inputTestTag) else Modifier)
-        StepIconButton(R.drawable.ic_phosphor_minus, decrementDesc, onDecrement)
+        StepIconButton(R.drawable.ic_phosphor_minus, decrementDesc, STEP_BTN_WIDTH, onDecrement)
+        StepperVerticalDivider()
         BasicTextField(
             state = textState,
             lineLimits = TextFieldLineLimits.SingleLine,
             inputTransformation = digitsFilter,
-            textStyle = NoteTheme.typography.monoInput.copy(
+            textStyle = (if (compact) NoteTheme.typography.monoSubtotal else NoteTheme.typography.monoInput).copy(
                 color = colors.textPrimary,
                 textAlign = TextAlign.Center
             ),
@@ -92,23 +97,36 @@ fun CountStepper(
                     if (textState.text.isEmpty()) {
                         BasicText(
                             text = "0",
-                            style = NoteTheme.typography.monoInput.copy(color = colors.textMuted)
+                            style = (
+                                if (compact) NoteTheme.typography.monoSubtotal else NoteTheme.typography.monoInput
+                                ).copy(color = colors.textMuted)
                         )
                     }
                     innerTextField()
                 }
             }
         )
-        StepIconButton(R.drawable.ic_phosphor_plus, incrementDesc, onIncrement)
+        StepperVerticalDivider()
+        StepIconButton(R.drawable.ic_phosphor_plus, incrementDesc, STEP_BTN_WIDTH, onIncrement)
     }
 }
 
 @Composable
-private fun StepIconButton(iconRes: Int, description: String, onClick: () -> Unit) {
+private fun StepperVerticalDivider() {
     Box(
         modifier = Modifier
-            .widthIn(min = 40.dp)
-            .heightIn(min = NoteTheme.spacing.minTouchTarget)
+            .width(NoteTheme.spacing.hairline)
+            .fillMaxHeight(fraction = 0.55f)
+            .background(NoteTheme.colors.border)
+    )
+}
+
+@Composable
+private fun StepIconButton(iconRes: Int, description: String, width: Dp, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .width(width)
+            .fillMaxHeight()
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center
@@ -117,7 +135,10 @@ private fun StepIconButton(iconRes: Int, description: String, onClick: () -> Uni
             painter = painterResource(iconRes),
             contentDescription = null,
             colorFilter = ColorFilter.tint(NoteTheme.colors.textPrimary),
-            modifier = Modifier.size(16.dp)
+            modifier = Modifier.size(14.dp)
         )
     }
 }
+
+private val COMPACT_STEPPER_HEIGHT = 32.dp
+private val STEP_BTN_WIDTH = 34.dp

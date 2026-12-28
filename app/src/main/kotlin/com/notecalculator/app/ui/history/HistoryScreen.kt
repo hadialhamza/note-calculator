@@ -1,14 +1,11 @@
 package com.notecalculator.app.ui.history
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicText
@@ -18,11 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.notecalculator.app.R
@@ -32,15 +25,17 @@ import com.notecalculator.app.ui.components.EmptyStateView
 import com.notecalculator.app.ui.components.IconActionButton
 import com.notecalculator.app.ui.components.NoteDialog
 import com.notecalculator.app.ui.components.NoteTextField
+import com.notecalculator.app.ui.components.ScreenTopBar
 import com.notecalculator.app.ui.theme.NoteTheme
 import java.time.ZoneId
 
 /**
- * Chronological history screen backed by a keyed [LazyColumn] and detail modal.
+ * Chronological history screen with unified top bar, integrated search field, and keyed [LazyColumn].
  */
 @Composable
 fun HistoryScreen(
     state: HistoryUiState,
+    isSharing: Boolean,
     onBack: () -> Unit,
     onSearchQueryChange: (String) -> Unit,
     onSelectSession: (CashSession?) -> Unit,
@@ -49,23 +44,30 @@ fun HistoryScreen(
     onDeleteSession: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colors = NoteTheme.colors
+    val strings = NoteTheme.strings
     var pendingDeleteId by rememberSaveable { mutableStateOf<Long?>(null) }
     val zoneId = remember { ZoneId.systemDefault() }
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.background)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .background(NoteTheme.colors.background)
     ) {
-        HistoryHeader(onBack = onBack)
-        HistorySearchBar(query = state.searchQuery, onQueryChange = onSearchQueryChange)
-        if (state.deleteFailed) HistoryErrorBanner()
-        HistoryContent(
+        ScreenTopBar(
+            title = strings.history,
+            leading = {
+                IconActionButton(
+                    iconRes = R.drawable.ic_phosphor_arrow_left,
+                    contentDescription = strings.back,
+                    onClick = onBack,
+                    ghost = true
+                )
+            }
+        )
+        HistoryBody(
             state = state,
             zoneId = zoneId,
+            onSearchQueryChange = onSearchQueryChange,
             onSelectSession = onSelectSession,
             modifier = Modifier.weight(1f)
         )
@@ -73,6 +75,8 @@ fun HistoryScreen(
 
     HistoryDialogs(
         state = state,
+        isSharing = isSharing,
+        zoneId = zoneId,
         pendingDeleteId = pendingDeleteId,
         onDismissDetail = { onSelectSession(null) },
         onLoadSession = { session ->
@@ -91,60 +95,37 @@ fun HistoryScreen(
 }
 
 @Composable
-private fun HistoryHeader(onBack: () -> Unit) {
+private fun HistoryBody(
+    state: HistoryUiState,
+    zoneId: ZoneId,
+    onSearchQueryChange: (String) -> Unit,
+    onSelectSession: (CashSession?) -> Unit,
+    modifier: Modifier = Modifier
+) {
     val strings = NoteTheme.strings
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        IconActionButton(
-            iconRes = R.drawable.ic_phosphor_arrow_left,
-            contentDescription = strings.back,
-            onClick = onBack
-        )
-        BasicText(
-            text = strings.history,
-            style = NoteTheme.typography.title.copy(color = NoteTheme.colors.textPrimary)
-        )
-    }
-}
-
-@Composable
-private fun HistorySearchBar(query: String, onQueryChange: (String) -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Image(
-            painter = painterResource(R.drawable.ic_phosphor_magnifying_glass),
-            contentDescription = null,
-            colorFilter = ColorFilter.tint(NoteTheme.colors.textMuted),
-            modifier = Modifier.size(18.dp)
-        )
         NoteTextField(
-            value = query,
-            onValueChange = onQueryChange,
-            placeholder = NoteTheme.strings.searchHistoryHint,
+            value = state.searchQuery,
+            onValueChange = onSearchQueryChange,
+            placeholder = strings.searchHistoryHint,
             imeAction = ImeAction.Search,
+            leadingIconRes = R.drawable.ic_phosphor_magnifying_glass,
+            trailingIconRes = if (state.searchQuery.isNotEmpty()) R.drawable.ic_phosphor_x else null,
+            trailingIconDesc = strings.clearSearch,
+            onTrailingIconClick = { onSearchQueryChange("") }
+        )
+        HistoryContent(
+            state = state,
+            zoneId = zoneId,
+            onSelectSession = onSelectSession,
             modifier = Modifier.weight(1f)
         )
     }
-}
-
-@Composable
-private fun HistoryErrorBanner() {
-    val colors = NoteTheme.colors
-    BasicText(
-        text = NoteTheme.strings.deleteFailedFeedback,
-        style = NoteTheme.typography.bodySmall.copy(color = colors.shortage),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(NoteTheme.shapes.input)
-            .background(colors.shortageContainer)
-            .padding(horizontal = 12.dp, vertical = 8.dp)
-    )
 }
 
 @Composable
@@ -156,9 +137,15 @@ private fun HistoryContent(
 ) {
     val strings = NoteTheme.strings
     if (state.filteredSessions.isEmpty()) {
+        val isEmpty = state.sessions.isEmpty()
         EmptyStateView(
-            title = if (state.sessions.isEmpty()) strings.emptyHistoryTitle else strings.noSearchMatches,
-            message = if (state.sessions.isEmpty()) strings.emptyHistoryMessage else null,
+            title = if (isEmpty) strings.emptyHistoryTitle else strings.noSearchMatches,
+            message = if (isEmpty) strings.emptyHistoryMessage else null,
+            iconRes = if (isEmpty) {
+                R.drawable.ic_phosphor_clock_counter_clockwise
+            } else {
+                R.drawable.ic_phosphor_magnifying_glass
+            },
             modifier = modifier
         )
     } else {
@@ -183,6 +170,8 @@ private fun HistoryContent(
 @Composable
 private fun HistoryDialogs(
     state: HistoryUiState,
+    isSharing: Boolean,
+    zoneId: ZoneId,
     pendingDeleteId: Long?,
     onDismissDetail: () -> Unit,
     onLoadSession: (CashSession) -> Unit,
@@ -198,6 +187,8 @@ private fun HistoryDialogs(
                 session = selected,
                 language = state.settings.language,
                 useBengaliNumerals = state.settings.useBengaliNumerals,
+                zoneId = zoneId,
+                isSharing = isSharing,
                 onDismiss = onDismissDetail,
                 onLoad = { onLoadSession(selected) },
                 onShare = { onShareSession(selected) },
@@ -216,7 +207,8 @@ private fun HistoryDialogs(
                 onSecondaryClick = onDismissDelete,
                 primaryLabel = strings.delete,
                 onPrimaryClick = { onConfirmDelete(targetId) },
-                destructive = true
+                destructive = true,
+                primaryIconRes = R.drawable.ic_phosphor_trash
             )
         }
     }

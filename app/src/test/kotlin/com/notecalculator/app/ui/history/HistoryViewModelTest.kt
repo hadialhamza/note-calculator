@@ -87,6 +87,11 @@ class HistoryViewModelTest {
         history.deleteSession(1L)
         assertNull(viewModel.uiState.value.selectedSession)
         assertEquals(1, viewModel.uiState.value.sessions.size)
+
+        var cleared = false
+        viewModel.deleteAllSessions { cleared = it }
+        assertTrue(cleared)
+        assertEquals(0, viewModel.uiState.value.sessions.size)
     }
 
     @Test
@@ -96,6 +101,7 @@ class HistoryViewModelTest {
             override suspend fun getSessionById(id: Long): CashSession? = null
             override suspend fun saveSession(session: CashSession): Long = 1L
             override suspend fun deleteSession(id: Long) = error("delete failed")
+            override suspend fun deleteAllSessions() = error("clear failed")
         }
         val deleteVm = HistoryViewModel(
             historyRepository = failingDeleteRepo,
@@ -103,7 +109,16 @@ class HistoryViewModelTest {
             calculationEngine = CashCalculationEngine(),
             zoneId = ZoneOffset.UTC
         )
-        deleteVm.deleteSession(1L)
+        var deleteOk = true
+        deleteVm.deleteSession(1L) { deleteOk = it }
+        assertFalse(deleteOk)
+        assertTrue(deleteVm.uiState.value.deleteFailed)
+        deleteVm.clearError()
+        assertFalse(deleteVm.uiState.value.deleteFailed)
+
+        var clearOk = true
+        deleteVm.deleteAllSessions { clearOk = it }
+        assertFalse(clearOk)
         assertTrue(deleteVm.uiState.value.deleteFailed)
         deleteVm.clearError()
         assertFalse(deleteVm.uiState.value.deleteFailed)
@@ -113,6 +128,7 @@ class HistoryViewModelTest {
             override suspend fun getSessionById(id: Long): CashSession? = null
             override suspend fun saveSession(session: CashSession): Long = 1L
             override suspend fun deleteSession(id: Long) = Unit
+            override suspend fun deleteAllSessions() = Unit
         }
         val readVm = HistoryViewModel(
             historyRepository = failingReadRepo,

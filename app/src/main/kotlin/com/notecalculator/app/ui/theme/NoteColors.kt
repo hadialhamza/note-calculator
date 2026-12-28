@@ -30,7 +30,9 @@ data class NoteColors(
     val match: Color,
     val matchContainer: Color,
     val danger: Color,
-    val scrim: Color
+    val scrim: Color,
+    val toastBackground: Color,
+    val toastContent: Color
 ) {
     fun notePillColor(denomination: NoteDenomination): Color = notePillColors.getValue(denomination)
 
@@ -69,7 +71,9 @@ data class NoteColors(
             match = Color(0xFF065F46),
             matchContainer = Color(0xFFA7F3D0),
             danger = Color(0xFFDC2626),
-            scrim = Color(0x800F172A)
+            scrim = Color(0x800F172A),
+            toastBackground = Color(0xFF0F172A),
+            toastContent = Color(0xFFFFFFFF)
         )
 
         val Dark = NoteColors(
@@ -96,7 +100,9 @@ data class NoteColors(
             match = Color(0xFF6EE7B7),
             matchContainer = Color(0xFF065F46),
             danger = Color(0xFFEF4444),
-            scrim = Color(0xB3000000)
+            scrim = Color(0xB3000000),
+            toastBackground = Color(0xFF27272A),
+            toastContent = Color(0xFFFAFAFA)
         )
 
         /**

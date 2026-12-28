@@ -72,7 +72,7 @@ class HistoryViewModel(
         _uiState.update { it.copy(selectedSession = session) }
     }
 
-    fun deleteSession(id: Long) {
+    fun deleteSession(id: Long, onResult: (Boolean) -> Unit = {}) {
         viewModelScope.launch {
             try {
                 historyRepository.deleteSession(id)
@@ -82,10 +82,27 @@ class HistoryViewModel(
                         deleteFailed = false
                     )
                 }
+                onResult(true)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
                 _uiState.update { it.copy(deleteFailed = true) }
+                onResult(false)
+            }
+        }
+    }
+
+    fun deleteAllSessions(onResult: (Boolean) -> Unit = {}) {
+        viewModelScope.launch {
+            try {
+                historyRepository.deleteAllSessions()
+                _uiState.update { it.copy(selectedSession = null, deleteFailed = false) }
+                onResult(true)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _uiState.update { it.copy(deleteFailed = true) }
+                onResult(false)
             }
         }
     }

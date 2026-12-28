@@ -43,4 +43,7 @@ interface CashSessionDao {
 
     @Query("DELETE FROM cash_sessions WHERE id = :id")
     suspend fun deleteById(id: Long)
+
+    @Query("DELETE FROM cash_sessions")
+    suspend fun deleteAll()
 }

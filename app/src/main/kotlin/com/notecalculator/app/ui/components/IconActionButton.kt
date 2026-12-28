@@ -7,13 +7,16 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -26,7 +29,7 @@ import androidx.compose.ui.unit.dp
 import com.notecalculator.app.ui.theme.NoteTheme
 
 /**
- * Minimal hairline button using bundled Phosphor vector icons (no Material Icon or ripple noise).
+ * Compact hairline or ghost button using bundled Phosphor vector icons (zero Material Icon dependency).
  */
 @Composable
 fun IconActionButton(
@@ -36,42 +39,85 @@ fun IconActionButton(
     modifier: Modifier = Modifier,
     label: String? = null,
     selected: Boolean = false,
-    tint: Color? = null
+    ghost: Boolean = false,
+    tint: Color? = null,
+    enabled: Boolean = true,
+    isLoading: Boolean = false
 ) {
-    val colors = NoteTheme.colors
     val shapes = NoteTheme.shapes
     val spacing = NoteTheme.spacing
-    val bgColor = if (selected) colors.primaryMuted else colors.surface
-    val borderColor = if (selected) colors.primary else colors.border
-    val resolvedTint = tint ?: if (selected) colors.primary else colors.textPrimary
+    val isInteractive = enabled && !isLoading
+    val palette = resolveIconButtonColors(selected = selected, ghost = ghost, tint = tint)
+    val borderModifier = if (palette.border != Color.Transparent) {
+        Modifier.border(spacing.hairline, palette.border, shapes.input)
+    } else {
+        Modifier
+    }
 
     Row(
         modifier = modifier
-            .heightIn(min = spacing.minTouchTarget)
+            .height(spacing.controlHeight)
+            .widthIn(min = if (label == null) spacing.controlHeight else 0.dp)
+            .alpha(if (isInteractive) 1f else ICON_DISABLED_ALPHA)
             .clip(shapes.input)
-            .background(bgColor)
-            .border(spacing.hairline, borderColor, shapes.input)
-            .clickable(role = Role.Button, onClick = onClick)
+            .background(palette.background)
+            .then(borderModifier)
+            .clickable(enabled = isInteractive, role = Role.Button, onClick = onClick)
             .semantics {
                 if (label == null) this.contentDescription = contentDescription
                 if (selected) semanticsSelected = true
             }
-            .padding(horizontal = if (label == null) 12.dp else 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+            .padding(horizontal = if (label == null) 9.dp else 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Image(
-            painter = painterResource(iconRes),
-            contentDescription = null,
-            colorFilter = ColorFilter.tint(resolvedTint),
-            modifier = Modifier.size(18.dp)
-        )
+        IconButtonGlyph(iconRes = iconRes, tint = palette.tint, isLoading = isLoading)
         if (label != null) {
             BasicText(
                 text = label,
-                style = NoteTheme.typography.label.copy(color = resolvedTint),
+                style = NoteTheme.typography.label.copy(color = palette.tint),
                 maxLines = 1
             )
         }
     }
 }
+
+private data class IconButtonPalette(val background: Color, val border: Color, val tint: Color)
+
+@Composable
+@ReadOnlyComposable
+private fun resolveIconButtonColors(selected: Boolean, ghost: Boolean, tint: Color?): IconButtonPalette {
+    val colors = NoteTheme.colors
+    val background = if (selected) {
+        colors.primaryMuted
+    } else if (ghost) {
+        Color.Transparent
+    } else {
+        colors.surface
+    }
+    val border = if (selected) {
+        colors.primary
+    } else if (ghost) {
+        Color.Transparent
+    } else {
+        colors.border
+    }
+    val resolvedTint = tint ?: if (selected) colors.primary else colors.textPrimary
+    return IconButtonPalette(background = background, border = border, tint = resolvedTint)
+}
+
+@Composable
+private fun IconButtonGlyph(@DrawableRes iconRes: Int, tint: Color, isLoading: Boolean) {
+    if (isLoading) {
+        LoadingSpinner(color = tint, size = 15.dp)
+    } else {
+        Image(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(tint),
+            modifier = Modifier.size(17.dp)
+        )
+    }
+}
+
+private const val ICON_DISABLED_ALPHA = 0.55f

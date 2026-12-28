@@ -1,69 +1,109 @@
 package com.notecalculator.app.ui.settings
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.notecalculator.app.R
+import com.notecalculator.app.domain.format.NumeralFormatter
 import com.notecalculator.app.domain.model.Language
 import com.notecalculator.app.domain.model.ThemeMode
 import com.notecalculator.app.domain.validation.InputLimits
-import com.notecalculator.app.ui.components.IconActionButton
+import com.notecalculator.app.ui.components.BottomSheetContainer
+import com.notecalculator.app.ui.components.DialogActionRow
+import com.notecalculator.app.ui.components.HairlineDivider
 import com.notecalculator.app.ui.components.NoteDialog
+import com.notecalculator.app.ui.components.NoteSwitch
 import com.notecalculator.app.ui.components.NoteTextButton
 import com.notecalculator.app.ui.components.NoteTextField
 import com.notecalculator.app.ui.theme.NoteTheme
 
+private val BUNDLE_PRESETS = listOf(50, 100, 200, 500)
+private const val PREVIEW_SAMPLE_AMOUNT = 1_250L
+
 /**
- * Settings modal allowing instant language, theme, numeral style, and default bundle size updates.
+ * Rich grouped Neo-Bank bottom sheet for language, theme, numeral preview, bundle presets, data, and app info.
  */
 @Composable
 fun SettingsSheet(
     state: SettingsUiState,
+    savedSessionsCount: Int,
+    appVersion: String,
     onDismiss: () -> Unit,
     onSelectLanguage: (Language) -> Unit,
     onSelectThemeMode: (ThemeMode) -> Unit,
     onToggleBengaliNumerals: (Boolean) -> Unit,
     onBundleSizeInputChange: (String) -> Unit,
     onSaveBundleSize: () -> Unit,
+    onClearAllHistory: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val strings = NoteTheme.strings
-    val colors = NoteTheme.colors
+    var showClearConfirm by rememberSaveable { mutableStateOf(false) }
 
-    NoteDialog(title = strings.settings, onDismiss = onDismiss, modifier = modifier) {
-        LanguageSelectorRow(state.settings.language, onSelectLanguage)
-        ThemeSelectorRow(state.settings.themeMode, onSelectThemeMode)
-        NumeralsToggleRow(
-            checked = state.settings.useBengaliNumerals,
-            label = strings.bengaliNumeralsTitle,
-            onCheckedChange = onToggleBengaliNumerals
-        )
-        BundleSizeSection(state, onBundleSizeInputChange, onSaveBundleSize)
+    BottomSheetContainer(title = strings.settings, onDismiss = onDismiss, modifier = modifier) {
+        SettingsGroupCard(title = strings.sectionAppearance) {
+            LanguageSelectorRow(state.settings.language, onSelectLanguage)
+            HairlineDivider()
+            ThemeSelectorRow(state.settings.themeMode, onSelectThemeMode)
+            HairlineDivider()
+            NumeralsToggleRow(checked = state.settings.useBengaliNumerals, onCheckedChange = onToggleBengaliNumerals)
+        }
+        SettingsGroupCard(title = strings.sectionCalculation) {
+            BundleSizeSection(state, onBundleSizeInputChange, onSaveBundleSize)
+        }
+        SettingsGroupCard(title = strings.sectionData) {
+            DataSection(
+                savedSessionsCount = savedSessionsCount,
+                useBengaliNumerals = state.settings.useBengaliNumerals,
+                onRequestClear = { showClearConfirm = true }
+            )
+        }
+        SettingsGroupCard(title = strings.sectionAbout) {
+            AboutSection(appVersion = appVersion)
+        }
         if (state.saveFailed) {
             BasicText(
                 text = strings.saveFailedFeedback,
-                style = NoteTheme.typography.bodySmall.copy(color = colors.danger)
+                style = NoteTheme.typography.bodySmall.copy(color = NoteTheme.colors.danger)
             )
         }
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            IconActionButton(
-                iconRes = R.drawable.ic_phosphor_x,
-                contentDescription = strings.close,
-                label = strings.close,
-                onClick = onDismiss
+    }
+
+    if (showClearConfirm) {
+        NoteDialog(title = strings.clearHistoryTitle, onDismiss = { showClearConfirm = false }) {
+            BasicText(
+                text = strings.clearHistoryMessage,
+                style = NoteTheme.typography.body.copy(color = NoteTheme.colors.textSecondary)
+            )
+            DialogActionRow(
+                secondaryLabel = strings.cancel,
+                onSecondaryClick = { showClearConfirm = false },
+                primaryLabel = strings.delete,
+                onPrimaryClick = {
+                    showClearConfirm = false
+                    onClearAllHistory()
+                },
+                destructive = true,
+                primaryIconRes = R.drawable.ic_phosphor_trash
             )
         }
     }
@@ -72,25 +112,89 @@ fun SettingsSheet(
 @Composable
 private fun LanguageSelectorRow(current: Language, onSelect: (Language) -> Unit) {
     val strings = NoteTheme.strings
-    SectionLabel(strings.languageTitle)
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        SegmentButton(strings.languageBangla, current == Language.BN, { onSelect(Language.BN) }, Modifier.weight(1f))
-        SegmentButton(strings.languageEnglish, current == Language.EN, { onSelect(Language.EN) }, Modifier.weight(1f))
+    Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SettingRowHeader(R.drawable.ic_phosphor_globe, strings.languageTitle)
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SettingSegmentButton(
+                label = strings.languageBangla,
+                selected = current == Language.BN,
+                onClick = { onSelect(Language.BN) },
+                iconRes = if (current == Language.BN) R.drawable.ic_phosphor_check else null,
+                modifier = Modifier.weight(1f)
+            )
+            SettingSegmentButton(
+                label = strings.languageEnglish,
+                selected = current == Language.EN,
+                onClick = { onSelect(Language.EN) },
+                iconRes = if (current == Language.EN) R.drawable.ic_phosphor_check else null,
+                modifier = Modifier.weight(1f)
+            )
+        }
     }
 }
 
 @Composable
 private fun ThemeSelectorRow(current: ThemeMode, onSelect: (ThemeMode) -> Unit) {
     val strings = NoteTheme.strings
-    SectionLabel(strings.themeTitle)
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        SegmentButton(strings.themeSystem, current == ThemeMode.SYSTEM, {
-            onSelect(ThemeMode.SYSTEM)
-        }, Modifier.weight(1f))
-        SegmentButton(strings.themeLight, current == ThemeMode.LIGHT, {
-            onSelect(ThemeMode.LIGHT)
-        }, Modifier.weight(1f))
-        SegmentButton(strings.themeDark, current == ThemeMode.DARK, { onSelect(ThemeMode.DARK) }, Modifier.weight(1f))
+    Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SettingRowHeader(R.drawable.ic_phosphor_sun, strings.themeTitle)
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            SettingSegmentButton(
+                label = strings.themeSystem,
+                selected = current == ThemeMode.SYSTEM,
+                onClick = { onSelect(ThemeMode.SYSTEM) },
+                iconRes = R.drawable.ic_phosphor_device_mobile,
+                modifier = Modifier.weight(1f)
+            )
+            SettingSegmentButton(
+                label = strings.themeLight,
+                selected = current == ThemeMode.LIGHT,
+                onClick = { onSelect(ThemeMode.LIGHT) },
+                iconRes = R.drawable.ic_phosphor_sun,
+                modifier = Modifier.weight(1f)
+            )
+            SettingSegmentButton(
+                label = strings.themeDark,
+                selected = current == ThemeMode.DARK,
+                onClick = { onSelect(ThemeMode.DARK) },
+                iconRes = R.drawable.ic_phosphor_moon,
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun NumeralsToggleRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    val colors = NoteTheme.colors
+    val strings = NoteTheme.strings
+    val preview = NumeralFormatter.formatTaka(PREVIEW_SAMPLE_AMOUNT, checked)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Switch) { onCheckedChange(!checked) }
+            .padding(12.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            SettingIconBadge(R.drawable.ic_phosphor_hash)
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                BasicText(
+                    text = strings.bengaliNumeralsTitle,
+                    style = NoteTheme.typography.sectionLabel.copy(color = colors.textPrimary)
+                )
+                BasicText(
+                    text = "${strings.numeralPreviewLabel}: $preview",
+                    style = NoteTheme.typography.monoSmall.copy(color = colors.textMuted)
+                )
+            }
+        }
+        NoteSwitch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
 
@@ -98,82 +202,131 @@ private fun ThemeSelectorRow(current: ThemeMode, onSelect: (ThemeMode) -> Unit) 
 private fun BundleSizeSection(state: SettingsUiState, onChange: (String) -> Unit, onSave: () -> Unit) {
     val strings = NoteTheme.strings
     val colors = NoteTheme.colors
-    SectionLabel(strings.defaultBundleSizeTitle)
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        NoteTextField(
-            value = state.bundleSizeInput,
-            onValueChange = onChange,
-            placeholder = InputLimits.DEFAULT_BUNDLE_SIZE.toString(),
-            keyboardType = KeyboardType.Number,
-            useMono = true,
-            maxDigits = 4,
-            isError = state.bundleSizeError,
-            onImeAction = onSave,
-            modifier = Modifier.weight(1f)
-        )
-        NoteTextButton(
-            label = strings.save,
-            onClick = onSave,
-            background = colors.primary,
-            contentColor = colors.onPrimary
-        )
-    }
-    if (state.bundleSizeError) {
+    Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SettingRowHeader(R.drawable.ic_phosphor_stack, strings.defaultBundleSizeTitle)
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            BUNDLE_PRESETS.forEach { preset ->
+                val isSelected = state.settings.defaultBundleSize == preset && !state.isBundleSizeDirty
+                val presetText = NumeralFormatter.formatCount(preset.toLong(), state.settings.useBengaliNumerals)
+                SettingPresetChip(
+                    label = presetText,
+                    selected = isSelected,
+                    onClick = {
+                        onChange(preset.toString())
+                        onSave()
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            NoteTextField(
+                value = state.bundleSizeInput,
+                onValueChange = onChange,
+                placeholder = InputLimits.DEFAULT_BUNDLE_SIZE.toString(),
+                keyboardType = KeyboardType.Number,
+                useMono = true,
+                maxDigits = 4,
+                isError = state.bundleSizeError,
+                onImeAction = onSave,
+                modifier = Modifier.weight(1f)
+            )
+            NoteTextButton(
+                label = strings.save,
+                onClick = onSave,
+                background = colors.primary,
+                contentColor = colors.onPrimary,
+                iconRes = R.drawable.ic_phosphor_check
+            )
+        }
         BasicText(
-            text = strings.invalidBundleSizeError,
-            style = NoteTheme.typography.bodySmall.copy(color = colors.danger)
+            text = if (state.bundleSizeError) strings.invalidBundleSizeError else strings.bundleSizeRangeHint,
+            style = NoteTheme.typography.bodySmall.copy(
+                color = if (state.bundleSizeError) colors.danger else colors.textMuted
+            )
         )
     }
 }
 
 @Composable
-private fun NumeralsToggleRow(checked: Boolean, label: String, onCheckedChange: (Boolean) -> Unit) {
+private fun DataSection(savedSessionsCount: Int, useBengaliNumerals: Boolean, onRequestClear: () -> Unit) {
+    val strings = NoteTheme.strings
     val colors = NoteTheme.colors
-    val shapes = NoteTheme.shapes
-    val bg = if (checked) colors.primaryMuted else colors.surfaceSubtle
-    val border = if (checked) colors.primary else colors.border
-    val fg = if (checked) colors.primary else colors.textPrimary
+    val countLabel = strings.formatSavedSessionsCount(
+        NumeralFormatter.formatCount(savedSessionsCount.toLong(), useBengaliNumerals),
+        isSingular = savedSessionsCount == 1
+    )
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = NoteTheme.spacing.minTouchTarget)
-            .clip(shapes.input)
-            .background(bg)
-            .border(NoteTheme.spacing.hairline, border, shapes.input)
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+        modifier = Modifier.fillMaxWidth().padding(12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        BasicText(text = label, style = NoteTheme.typography.label.copy(color = fg))
-        BasicText(
-            text = if (checked) "ON" else "OFF",
-            style = NoteTheme.typography.monoSmall.copy(color = fg)
+        Row(
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            SettingIconBadge(R.drawable.ic_phosphor_clock_counter_clockwise)
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                BasicText(
+                    text = strings.history,
+                    style = NoteTheme.typography.sectionLabel.copy(color = colors.textPrimary)
+                )
+                BasicText(
+                    text = countLabel,
+                    style = NoteTheme.typography.bodySmall.copy(color = colors.textMuted)
+                )
+            }
+        }
+        NoteTextButton(
+            label = strings.delete,
+            onClick = onRequestClear,
+            background = colors.surfaceSubtle,
+            contentColor = colors.danger,
+            borderColor = colors.border,
+            iconRes = R.drawable.ic_phosphor_trash,
+            enabled = savedSessionsCount > 0
         )
     }
 }
 
 @Composable
-private fun SectionLabel(text: String) {
-    BasicText(
-        text = text,
-        style = NoteTheme.typography.sectionLabel.copy(color = NoteTheme.colors.textSecondary)
-    )
-}
-
-@Composable
-private fun SegmentButton(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun AboutSection(appVersion: String) {
+    val strings = NoteTheme.strings
     val colors = NoteTheme.colors
-    NoteTextButton(
-        label = label,
-        onClick = onClick,
-        background = if (selected) colors.primaryMuted else colors.surfaceSubtle,
-        contentColor = if (selected) colors.primary else colors.textPrimary,
-        borderColor = if (selected) colors.primary else colors.border,
-        modifier = modifier
-    )
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(12.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.weight(1f)
+        ) {
+            Image(
+                painter = painterResource(R.drawable.ic_brand_logo),
+                contentDescription = null,
+                modifier = Modifier.size(38.dp).clip(RoundedCornerShape(10.dp))
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                BasicText(
+                    text = strings.appTitle,
+                    style = NoteTheme.typography.sectionLabel.copy(color = colors.textPrimary)
+                )
+                BasicText(
+                    text = strings.offlineTagline,
+                    style = NoteTheme.typography.bodySmall.copy(color = colors.textMuted)
+                )
+            }
+        }
+        BasicText(
+            text = "v$appVersion",
+            style = NoteTheme.typography.monoSmall.copy(color = colors.primary)
+        )
+    }
 }

@@ -27,4 +27,9 @@ interface HistoryRepository {
      * Deletes the session matching [id]. Deleting a missing ID is a safe no-op.
      */
     suspend fun deleteSession(id: Long)
+
+    /**
+     * Permanently removes all saved sessions.
+     */
+    suspend fun deleteAllSessions()
 }

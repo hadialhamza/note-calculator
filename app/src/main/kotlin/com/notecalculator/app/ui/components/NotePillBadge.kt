@@ -16,7 +16,7 @@ import com.notecalculator.app.domain.model.NoteDenomination
 import com.notecalculator.app.ui.theme.NoteTheme
 
 /**
- * Color-coded BDT bank note pill for instant visual recognition.
+ * Compact color-coded BDT bank note pill for instant visual recognition.
  */
 @Composable
 fun NotePillBadge(denomination: NoteDenomination, useBengaliNumerals: Boolean, modifier: Modifier = Modifier) {
@@ -26,10 +26,10 @@ fun NotePillBadge(denomination: NoteDenomination, useBengaliNumerals: Boolean, m
     val label = NumeralFormatter.formatTaka(denomination.value.toLong(), useBengaliNumerals)
     Box(
         modifier = modifier
-            .widthIn(min = 66.dp)
+            .widthIn(min = 60.dp)
             .clip(shapes.pill)
             .background(colors.notePillColor(denomination))
-            .padding(horizontal = 8.dp, vertical = 7.dp),
+            .padding(horizontal = 7.dp, vertical = 5.dp),
         contentAlignment = Alignment.Center
     ) {
         BasicText(

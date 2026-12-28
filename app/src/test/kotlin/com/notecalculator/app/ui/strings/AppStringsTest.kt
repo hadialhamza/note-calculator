@@ -37,5 +37,8 @@ class AppStringsTest {
         assertEquals("৫টি নোট", bn.formatNotesCount("৫", isSingular = false))
         assertEquals("1 note", en.formatNotesCount("1", isSingular = true))
         assertEquals("5 notes", en.formatNotesCount("5", isSingular = false))
+        assertEquals("১টি সেভ করা হিসাব", bn.formatSavedSessionsCount("১", isSingular = true))
+        assertEquals("1 saved session", en.formatSavedSessionsCount("1", isSingular = true))
+        assertEquals("3 saved sessions", en.formatSavedSessionsCount("3", isSingular = false))
     }
 }

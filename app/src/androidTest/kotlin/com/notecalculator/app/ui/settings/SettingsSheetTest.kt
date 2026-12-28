@@ -29,12 +29,15 @@ class SettingsSheetTest {
                         bundleSizeInput = "0",
                         bundleSizeError = true
                     ),
+                    savedSessionsCount = 2,
+                    appVersion = "1.0.0",
                     onDismiss = {},
                     onSelectLanguage = { selectedLanguage = it },
                     onSelectThemeMode = { selectedTheme = it },
                     onToggleBengaliNumerals = {},
                     onBundleSizeInputChange = {},
-                    onSaveBundleSize = {}
+                    onSaveBundleSize = {},
+                    onClearAllHistory = {}
                 )
             }
         }

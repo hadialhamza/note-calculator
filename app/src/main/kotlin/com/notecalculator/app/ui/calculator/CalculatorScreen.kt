@@ -1,42 +1,45 @@
 package com.notecalculator.app.ui.calculator
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.notecalculator.app.R
 import com.notecalculator.app.domain.model.NoteDenomination
 import com.notecalculator.app.domain.model.NoteEntry
+import com.notecalculator.app.ui.components.HairlineDivider
 import com.notecalculator.app.ui.components.IconActionButton
+import com.notecalculator.app.ui.components.ScreenTopBar
 import com.notecalculator.app.ui.theme.NoteTheme
-import kotlinx.coroutines.delay
 
 /**
- * Primary home screen with a sticky SummaryCard, action bar, and bounded 9-row scrollable note list.
+ * Primary home screen with unified top bar, compact SummaryCard, tools row,
+ * grouped 9-row ledger card, and fixed bottom action dock.
  */
 @Composable
 fun CalculatorScreen(
     state: CalculatorUiState,
+    isSharing: Boolean,
     onUpdateCount: (NoteDenomination, Boolean, String) -> Unit,
     onStepCount: (NoteDenomination, Boolean, Int) -> Unit,
     onToggleBundleMode: () -> Unit,
@@ -45,53 +48,53 @@ fun CalculatorScreen(
     onCopyClick: () -> Unit,
     onShareClick: () -> Unit,
     onResetAll: () -> Unit,
-    onClearFeedback: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var activeDialog by rememberSaveable { mutableStateOf<CalculatorDialogType?>(null) }
 
-    LaunchedEffect(state.feedback) {
-        if (state.feedback != null) {
-            delay(FEEDBACK_DURATION_MS)
-            onClearFeedback()
-        }
-    }
-
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(NoteTheme.colors.background)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         CalculatorTopBar(onOpenHistory = onOpenHistory, onOpenSettings = onOpenSettings)
-        SummaryCard(
-            grandTotal = state.grandTotal,
-            totalNotes = state.totalNotes,
-            amountInWords = state.amountInWords,
-            targetVariance = state.targetVariance,
-            useBengaliNumerals = state.settings.useBengaliNumerals
-        )
-        CalculatorActionBar(
-            bundleModeEnabled = state.bundleModeEnabled,
-            hasTarget = state.targetAmount != null,
-            onToggleBundle = onToggleBundleMode,
-            onTargetClick = { activeDialog = CalculatorDialogType.TARGET },
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            SummaryCard(
+                grandTotal = state.grandTotal,
+                totalNotes = state.totalNotes,
+                amountInWords = state.amountInWords,
+                targetVariance = state.targetVariance,
+                useBengaliNumerals = state.settings.useBengaliNumerals
+            )
+            CalculatorToolsRow(
+                bundleModeEnabled = state.bundleModeEnabled,
+                hasTarget = state.targetAmount != null,
+                onToggleBundle = onToggleBundleMode,
+                onTargetClick = { activeDialog = CalculatorDialogType.TARGET },
+                onResetClick = { activeDialog = CalculatorDialogType.RESET }
+            )
+            NoteRowsCard(
+                entries = state.entries,
+                bundleModeEnabled = state.bundleModeEnabled,
+                useBengaliNumerals = state.settings.useBengaliNumerals,
+                onUpdateCount = onUpdateCount,
+                onStepCount = onStepCount,
+                modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())
+            )
+        }
+        CalculatorBottomDock(
+            isSharing = isSharing,
             onSaveClick = { activeDialog = CalculatorDialogType.SAVE },
             onCopyClick = onCopyClick,
-            onShareClick = onShareClick,
-            onResetClick = { activeDialog = CalculatorDialogType.RESET }
-        )
-        state.feedback?.let { feedback -> FeedbackBanner(feedback) }
-        NoteRowsList(
-            entries = state.entries,
-            bundleModeEnabled = state.bundleModeEnabled,
-            useBengaliNumerals = state.settings.useBengaliNumerals,
-            onUpdateCount = onUpdateCount,
-            onStepCount = onStepCount,
-            modifier = Modifier.weight(1f)
+            onShareClick = onShareClick
         )
     }
 
@@ -115,7 +118,7 @@ private enum class CalculatorDialogType {
 // Strong Skipping Mode compares the fixed 9-item List<NoteEntry> by instance equality.
 @Suppress("ComposeUnstableCollections")
 @Composable
-private fun NoteRowsList(
+private fun NoteRowsCard(
     entries: List<NoteEntry>,
     bundleModeEnabled: Boolean,
     useBengaliNumerals: Boolean,
@@ -123,11 +126,16 @@ private fun NoteRowsList(
     onStepCount: (NoteDenomination, Boolean, Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = NoteTheme.colors
+    val shapes = NoteTheme.shapes
     val focusManager = LocalFocusManager.current
     val requesters = remember { List(NoteDenomination.entries.size) { FocusRequester() } }
     Column(
-        modifier = modifier.verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shapes.card)
+            .background(colors.surface)
+            .border(NoteTheme.spacing.hairline, colors.border, shapes.card)
     ) {
         entries.forEachIndexed { index, entry ->
             NoteInputRow(
@@ -148,6 +156,9 @@ private fun NoteRowsList(
                 onStepLoose = { delta -> onStepCount(entry.denomination, false, delta) },
                 onStepBundle = { delta -> onStepCount(entry.denomination, true, delta) }
             )
+            if (index < entries.lastIndex) {
+                HairlineDivider()
+            }
         }
     }
 }
@@ -193,53 +204,30 @@ private fun CalculatorDialogHost(
 @Composable
 private fun CalculatorTopBar(onOpenHistory: () -> Unit, onOpenSettings: () -> Unit) {
     val strings = NoteTheme.strings
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        BasicText(
-            text = strings.appTitle,
-            style = NoteTheme.typography.title.copy(color = NoteTheme.colors.textPrimary)
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    ScreenTopBar(
+        title = strings.appTitle,
+        leading = {
+            Image(
+                painter = painterResource(R.drawable.ic_brand_logo),
+                contentDescription = null,
+                modifier = Modifier
+                    .size(26.dp)
+                    .clip(RoundedCornerShape(6.dp))
+            )
+        },
+        trailing = {
             IconActionButton(
                 iconRes = R.drawable.ic_phosphor_clock_counter_clockwise,
                 contentDescription = strings.history,
-                onClick = onOpenHistory
+                onClick = onOpenHistory,
+                ghost = true
             )
             IconActionButton(
                 iconRes = R.drawable.ic_phosphor_gear,
                 contentDescription = strings.settings,
-                onClick = onOpenSettings
+                onClick = onOpenSettings,
+                ghost = true
             )
         }
-    }
+    )
 }
-
-@Composable
-private fun FeedbackBanner(feedback: CalculatorFeedback) {
-    val colors = NoteTheme.colors
-    val strings = NoteTheme.strings
-    val (bg, fg, text) = when (feedback) {
-        CalculatorFeedback.SAVED -> Triple(colors.primaryMuted, colors.primary, strings.savedFeedback)
-        CalculatorFeedback.COPIED -> Triple(colors.primaryMuted, colors.primary, strings.copiedFeedback)
-        CalculatorFeedback.SAVE_FAILED -> Triple(colors.shortageContainer, colors.shortage, strings.saveFailedFeedback)
-        CalculatorFeedback.SHARE_FAILED -> Triple(
-            colors.shortageContainer,
-            colors.shortage,
-            strings.shareFailedFeedback
-        )
-    }
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(NoteTheme.shapes.input)
-            .background(bg)
-            .padding(horizontal = 12.dp, vertical = 8.dp)
-    ) {
-        BasicText(text = text, style = NoteTheme.typography.bodySmall.copy(color = fg))
-    }
-}
-
-private const val FEEDBACK_DURATION_MS = 2_400L

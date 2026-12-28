@@ -2,9 +2,9 @@ package com.notecalculator.app.ui.calculator
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -17,12 +17,11 @@ import androidx.compose.ui.unit.dp
 import com.notecalculator.app.domain.format.NumeralFormatter
 import com.notecalculator.app.domain.model.NoteEntry
 import com.notecalculator.app.ui.components.CountStepper
-import com.notecalculator.app.ui.components.HairlineCard
 import com.notecalculator.app.ui.components.NotePillBadge
 import com.notecalculator.app.ui.theme.NoteTheme
 
 /**
- * Single denomination row displaying its BDT color pill, loose/bundle steppers, and live subtotal.
+ * Compact denomination row inside a grouped ledger card displaying its BDT pill, stepper, and subtotal.
  */
 @Composable
 fun NoteInputRow(
@@ -49,47 +48,50 @@ fun NoteInputRow(
     val looseIncDesc = "$denomLabel ${strings.looseNotes} ${strings.incrementDesc}"
     val looseDecDesc = "$denomLabel ${strings.looseNotes} ${strings.decrementDesc}"
 
-    HairlineCard(modifier = modifier.fillMaxWidth(), contentPadding = PaddingValues(10.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                NotePillBadge(entry.denomination, useBengaliNumerals)
-                CountStepper(
-                    valueText = looseText,
-                    onValueChange = onLooseChange,
-                    onIncrement = { onStepLoose(1) },
-                    onDecrement = { onStepLoose(-1) },
-                    incrementDesc = looseIncDesc,
-                    decrementDesc = looseDecDesc,
-                    imeAction = if (isLastRow) ImeAction.Done else ImeAction.Next,
-                    onImeAction = onNextFocus,
-                    focusRequester = looseFocusRequester,
-                    inputTestTag = "note_input_${entry.denomination.value}",
-                    modifier = Modifier.weight(1f)
-                )
-                BasicText(
-                    text = subtotalText,
-                    style = typography.monoSubtotal.copy(
-                        color = if (entry.subtotal > 0L) colors.textPrimary else colors.textMuted,
-                        textAlign = TextAlign.End
-                    ),
-                    maxLines = 1,
-                    modifier = Modifier.weight(0.55f)
-                )
-            }
-            if (bundleModeEnabled) {
-                BundleInputStrip(
-                    denomLabel = denomLabel,
-                    bundleSize = entry.bundleSize,
-                    bundleText = bundleText,
-                    useBengaliNumerals = useBengaliNumerals,
-                    onBundleChange = onBundleChange,
-                    onStepBundle = onStepBundle
-                )
-            }
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 10.dp, vertical = 7.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            NotePillBadge(entry.denomination, useBengaliNumerals)
+            CountStepper(
+                valueText = looseText,
+                onValueChange = onLooseChange,
+                onIncrement = { onStepLoose(1) },
+                onDecrement = { onStepLoose(-1) },
+                incrementDesc = looseIncDesc,
+                decrementDesc = looseDecDesc,
+                imeAction = if (isLastRow) ImeAction.Done else ImeAction.Next,
+                onImeAction = onNextFocus,
+                focusRequester = looseFocusRequester,
+                inputTestTag = "note_input_${entry.denomination.value}",
+                modifier = Modifier.weight(1f)
+            )
+            BasicText(
+                text = subtotalText,
+                style = typography.monoSubtotal.copy(
+                    color = if (entry.subtotal > 0L) colors.textPrimary else colors.textMuted,
+                    textAlign = TextAlign.End
+                ),
+                maxLines = 1,
+                modifier = Modifier.weight(0.56f)
+            )
+        }
+        if (bundleModeEnabled) {
+            BundleInputStrip(
+                denomLabel = denomLabel,
+                bundleSize = entry.bundleSize,
+                bundleText = bundleText,
+                useBengaliNumerals = useBengaliNumerals,
+                onBundleChange = onBundleChange,
+                onStepBundle = onStepBundle
+            )
         }
     }
 }
@@ -108,13 +110,14 @@ private fun BundleInputStrip(
     val sizeText = NumeralFormatter.formatCount(bundleSize.toLong(), useBengaliNumerals)
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         BasicText(
             text = "${strings.bundles} (×$sizeText)",
             style = NoteTheme.typography.bodySmall.copy(color = NoteTheme.colors.textSecondary),
-            modifier = Modifier.weight(0.75f)
+            maxLines = 1,
+            modifier = Modifier.weight(0.7f)
         )
         CountStepper(
             valueText = bundleText,
@@ -125,6 +128,7 @@ private fun BundleInputStrip(
             decrementDesc = "$denomLabel ${strings.bundles} ${strings.decrementDesc}",
             imeAction = ImeAction.Done,
             onImeAction = { focusManager.clearFocus() },
+            compact = true,
             modifier = Modifier.weight(1f)
         )
     }

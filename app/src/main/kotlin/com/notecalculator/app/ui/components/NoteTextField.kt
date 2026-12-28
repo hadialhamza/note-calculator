@@ -1,11 +1,17 @@
 package com.notecalculator.app.ui.components
 
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -23,7 +29,12 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -79,7 +90,7 @@ internal fun rememberSyncedTextFieldState(value: String, onValueChange: (String)
 }
 
 /**
- * Reusable hairline text input field built on modern state-based [BasicTextField].
+ * Compact hairline text input field built on modern state-based [BasicTextField] with optional icons.
  */
 @Composable
 fun NoteTextField(
@@ -92,7 +103,11 @@ fun NoteTextField(
     onImeAction: () -> Unit = {},
     isError: Boolean = false,
     useMono: Boolean = false,
-    maxDigits: Int? = null
+    maxDigits: Int? = null,
+    @DrawableRes leadingIconRes: Int? = null,
+    @DrawableRes trailingIconRes: Int? = null,
+    trailingIconDesc: String? = null,
+    onTrailingIconClick: (() -> Unit)? = null
 ) {
     val colors = NoteTheme.colors
     val shapes = NoteTheme.shapes
@@ -112,22 +127,82 @@ fun NoteTextField(
         onKeyboardAction = { onImeAction() },
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = spacing.minTouchTarget)
+            .height(spacing.inputHeight)
             .clip(shapes.input)
             .background(colors.surfaceSubtle)
             .border(spacing.hairline, borderColor, shapes.input)
-            .padding(horizontal = 12.dp, vertical = 12.dp),
+            .padding(horizontal = 10.dp),
         decorator = { innerTextField ->
-            Box(contentAlignment = Alignment.CenterStart) {
-                if (textState.text.isEmpty()) {
-                    BasicText(
-                        text = placeholder,
-                        style = baseStyle.copy(color = colors.textMuted),
-                        maxLines = 1
-                    )
-                }
-                innerTextField()
-            }
+            NoteTextFieldDecorator(
+                isEmpty = textState.text.isEmpty(),
+                placeholder = placeholder,
+                baseStyle = baseStyle,
+                leadingIconRes = leadingIconRes,
+                trailingIconRes = trailingIconRes,
+                trailingIconDesc = trailingIconDesc,
+                onTrailingIconClick = onTrailingIconClick,
+                content = innerTextField
+            )
         }
     )
+}
+
+@Composable
+private fun NoteTextFieldDecorator(
+    isEmpty: Boolean,
+    placeholder: String,
+    baseStyle: androidx.compose.ui.text.TextStyle,
+    @DrawableRes leadingIconRes: Int?,
+    @DrawableRes trailingIconRes: Int?,
+    trailingIconDesc: String?,
+    onTrailingIconClick: (() -> Unit)?,
+    content: @Composable () -> Unit
+) {
+    val colors = NoteTheme.colors
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (leadingIconRes != null) {
+            Image(
+                painter = painterResource(leadingIconRes),
+                contentDescription = null,
+                colorFilter = ColorFilter.tint(colors.textMuted),
+                modifier = Modifier.size(16.dp)
+            )
+        }
+        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+            if (isEmpty) {
+                BasicText(text = placeholder, style = baseStyle.copy(color = colors.textMuted), maxLines = 1)
+            }
+            content()
+        }
+        if (trailingIconRes != null && onTrailingIconClick != null) {
+            TrailingIconButton(
+                iconRes = trailingIconRes,
+                description = trailingIconDesc,
+                onClick = onTrailingIconClick
+            )
+        }
+    }
+}
+
+@Composable
+private fun TrailingIconButton(@DrawableRes iconRes: Int, description: String?, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(26.dp)
+            .clip(NoteTheme.shapes.pill)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { description?.let { contentDescription = it } },
+        contentAlignment = Alignment.Center
+    ) {
+        Image(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(NoteTheme.colors.textMuted),
+            modifier = Modifier.size(14.dp)
+        )
+    }
 }

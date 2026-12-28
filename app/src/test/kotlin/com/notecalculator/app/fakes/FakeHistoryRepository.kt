@@ -55,6 +55,12 @@ class FakeHistoryRepository(initialSessions: List<CashSession> = emptyList()) : 
         }
     }
 
+    override suspend fun deleteAllSessions() {
+        synchronized(lock) {
+            sessionsFlow.value = emptyList()
+        }
+    }
+
     private companion object {
         val sessionOrder: Comparator<CashSession> =
             compareByDescending<CashSession> { it.createdAt }.thenByDescending { it.id }

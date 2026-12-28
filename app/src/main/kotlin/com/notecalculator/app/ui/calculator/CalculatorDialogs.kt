@@ -1,12 +1,15 @@
 package com.notecalculator.app.ui.calculator
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import com.notecalculator.app.R
 import com.notecalculator.app.domain.validation.InputLimits
 import com.notecalculator.app.ui.components.DialogActionRow
 import com.notecalculator.app.ui.components.NoteDialog
@@ -27,17 +30,23 @@ fun ResetConfirmDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
             onSecondaryClick = onDismiss,
             primaryLabel = strings.reset,
             onPrimaryClick = onConfirm,
-            destructive = true
+            destructive = true,
+            primaryIconRes = R.drawable.ic_phosphor_trash
         )
     }
 }
 
 @Composable
-fun TargetAmountDialog(initialTarget: Long?, onDismiss: () -> Unit, onSave: (String?) -> Unit) {
+fun TargetAmountDialog(
+    initialTarget: Long?,
+    onDismiss: () -> Unit,
+    onSave: (String?) -> Unit,
+    modifier: Modifier = Modifier
+) {
     val strings = NoteTheme.strings
     val colors = NoteTheme.colors
     var raw by remember(initialTarget) { mutableStateOf(initialTarget?.toString().orEmpty()) }
-    NoteDialog(title = strings.setTarget, onDismiss = onDismiss) {
+    NoteDialog(title = strings.setTarget, onDismiss = onDismiss, modifier = modifier) {
         NoteTextField(
             value = raw,
             onValueChange = { raw = it },
@@ -45,6 +54,7 @@ fun TargetAmountDialog(initialTarget: Long?, onDismiss: () -> Unit, onSave: (Str
             keyboardType = KeyboardType.Number,
             useMono = true,
             maxDigits = InputLimits.MAX_TARGET_DIGITS,
+            leadingIconRes = R.drawable.ic_phosphor_target,
             onImeAction = { onSave(raw.ifBlank { null }) }
         )
         if (initialTarget != null) {
@@ -53,14 +63,17 @@ fun TargetAmountDialog(initialTarget: Long?, onDismiss: () -> Unit, onSave: (Str
                 onClick = { onSave(null) },
                 background = colors.surfaceSubtle,
                 contentColor = colors.danger,
-                borderColor = colors.border
+                borderColor = colors.border,
+                iconRes = R.drawable.ic_phosphor_trash,
+                modifier = Modifier.fillMaxWidth()
             )
         }
         DialogActionRow(
             secondaryLabel = strings.cancel,
             onSecondaryClick = onDismiss,
             primaryLabel = strings.confirm,
-            onPrimaryClick = { onSave(raw.ifBlank { null }) }
+            onPrimaryClick = { onSave(raw.ifBlank { null }) },
+            primaryIconRes = R.drawable.ic_phosphor_check
         )
     }
 }
@@ -74,13 +87,15 @@ fun SaveSessionDialog(initialTitle: String?, onDismiss: () -> Unit, onSave: (Str
             value = title,
             onValueChange = { title = it },
             placeholder = strings.sessionLabelHint,
+            leadingIconRes = R.drawable.ic_phosphor_floppy_disk,
             onImeAction = { onSave(title) }
         )
         DialogActionRow(
             secondaryLabel = strings.cancel,
             onSecondaryClick = onDismiss,
             primaryLabel = strings.save,
-            onPrimaryClick = { onSave(title) }
+            onPrimaryClick = { onSave(title) },
+            primaryIconRes = R.drawable.ic_phosphor_check
         )
     }
 }

@@ -25,6 +25,7 @@ import com.notecalculator.app.ui.theme.NoteColors
 import java.io.File
 import java.io.FileOutputStream
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 
@@ -34,6 +35,7 @@ import kotlinx.coroutines.withContext
  */
 class SummaryCardRenderer(context: Context, private val ioDispatcher: CoroutineDispatcher) {
     private val appContext = context.applicationContext
+    private val typefaceCache = ConcurrentHashMap<Int, Typeface>()
 
     suspend fun renderToUri(cardData: SummaryCardData, language: Language): Uri = withContext(ioDispatcher) {
         val uiRegular = loadTypeface(
@@ -212,8 +214,9 @@ class SummaryCardRenderer(context: Context, private val ioDispatcher: CoroutineD
             .setIncludePad(false)
             .build()
 
-    private fun loadTypeface(fontResId: Int): Typeface =
+    private fun loadTypeface(fontResId: Int): Typeface = typefaceCache.getOrPut(fontResId) {
         ResourcesCompat.getFont(appContext, fontResId) ?: Typeface.DEFAULT
+    }
 
     private fun writeCardPng(bitmap: Bitmap): File {
         val dir = File(appContext.cacheDir, SHARED_CARDS_DIR).apply { mkdirs() }

@@ -144,6 +144,7 @@ class CalculatorViewModelTest {
             override suspend fun getSessionById(id: Long): CashSession? = null
             override suspend fun saveSession(session: CashSession): Long = saveGate.await()
             override suspend fun deleteSession(id: Long) = Unit
+            override suspend fun deleteAllSessions() = Unit
         }
         val viewModel = createViewModel(historyRepo = gatedHistory)
         viewModel.updateCount(NoteDenomination.BDT_500, isBundle = false, raw = "1")
@@ -163,6 +164,7 @@ class CalculatorViewModelTest {
             override suspend fun getSessionById(id: Long): CashSession? = null
             override suspend fun saveSession(session: CashSession): Long = error("disk full")
             override suspend fun deleteSession(id: Long) = Unit
+            override suspend fun deleteAllSessions() = Unit
         }
         val viewModel = createViewModel(historyRepo = failingHistory)
         viewModel.saveSession("   ")
