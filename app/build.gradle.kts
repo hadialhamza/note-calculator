@@ -1,3 +1,5 @@
+import java.io.StringReader
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -28,10 +30,56 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    val keystorePropsText = providers
+        .fileContents(rootProject.layout.projectDirectory.file("keystore.properties"))
+        .asText
+        .orNull
+    val keystoreProps = Properties().apply {
+        if (!keystorePropsText.isNullOrBlank()) {
+            load(StringReader(keystorePropsText))
+        }
+    }
+
+    fun resolveSigningValue(propKey: String, envKey: String): String? =
+        keystoreProps.getProperty(propKey)?.trim()?.takeIf(String::isNotEmpty)
+            ?: providers.environmentVariable(envKey).orNull?.trim()?.takeIf(String::isNotEmpty)
+
+    val releaseStorePath = resolveSigningValue("storeFile", "NOTE_CALC_STORE_FILE")
+    val releaseStorePassword = resolveSigningValue("storePassword", "NOTE_CALC_STORE_PASSWORD")
+    val releaseKeyAlias = resolveSigningValue("keyAlias", "NOTE_CALC_KEY_ALIAS")
+    val releaseKeyPassword = resolveSigningValue("keyPassword", "NOTE_CALC_KEY_PASSWORD")
+    val signingValues = listOf(releaseStorePath, releaseStorePassword, releaseKeyAlias, releaseKeyPassword)
+    val hasAnySigningValue = signingValues.any { it != null }
+    val hasReleaseSigning = signingValues.all { it != null }
+    check(!hasAnySigningValue || hasReleaseSigning) {
+        "Incomplete release signing config: provide all of storeFile/storePassword/keyAlias/keyPassword " +
+            "via keystore.properties or NOTE_CALC_* environment variables."
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            val resolvedStoreFile = rootProject.file(requireNotNull(releaseStorePath))
+            check(resolvedStoreFile.isFile) {
+                "Release keystore file not found: ${resolvedStoreFile.absolutePath}"
+            }
+            create("release") {
+                storeFile = resolvedStoreFile
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            } else {
+                logger.info("Release signing config not provided; assembleRelease will emit an unsigned APK.")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

@@ -35,6 +35,9 @@ captures/
 # Keystore / signing files
 *.jks
 *.keystore
+*.p12
+*.pfx
+keystore.properties
 
 # Logs & OS files
 *.log
