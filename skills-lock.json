@@ -1,0 +1,33 @@
+{
+  "skills": {
+    "android-clean-architecture": {
+      "commit": "1ac9ecb1785281ed310d049b8561e09f8df6888e",
+      "computedHash": "b5513d6cf5102d341e1aa93337752a4bcf4862d67cf4570dc1ae746df366c6ba",
+      "skillPath": "skills/android-clean-architecture/SKILL.md",
+      "source": "affaan-m/ECC",
+      "sourceType": "github"
+    },
+    "compose-focus-navigation": {
+      "commit": "a3114e54843e820b3f55b7718a5e1a4795aa1561",
+      "computedHash": "664bcef7823350b8f16f3541adca4fcf331874113d8e28c47c09ee92de069f86",
+      "skillPath": "skills/compose-focus-navigation/SKILL.md",
+      "source": "chrisbanes/skills",
+      "sourceType": "github"
+    },
+    "compose-ui-testing-patterns": {
+      "commit": "a3114e54843e820b3f55b7718a5e1a4795aa1561",
+      "computedHash": "f7841e1c98e3499ed6a33ef99dbc416c9b5a7f71222ecfd800a0cae9b9a494bf",
+      "skillPath": "skills/compose-ui-testing-patterns/SKILL.md",
+      "source": "chrisbanes/skills",
+      "sourceType": "github"
+    },
+    "jetpack-compose-performance": {
+      "commit": "c3391a1fd07434c7d4e4b34838cbca26e5f569d0",
+      "computedHash": "22e1854b3bd77e3619c1ccc72137bc13b338b474839e8e81409707933411b61a",
+      "skillPath": "jetpack-compose/jetpack-compose-performance/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
