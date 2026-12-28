@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.room)
     alias(libs.plugins.ktlint)
     alias(libs.plugins.detekt)
 }
@@ -78,6 +79,10 @@ detekt {
     buildUponDefaultConfig = true
     parallel = true
     config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+}
+
+room {
+    schemaDirectory("$projectDir/schemas")
 }
 
 dependencies {
