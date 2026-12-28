@@ -1,0 +1,29 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Gradle: Quality Check (ktlint + detekt + lint + test)",
+      "type": "shell",
+      "command": "${workspaceFolder}/gradlew.bat qualityCheck",
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Gradle: Android Lint (Debug)",
+      "type": "shell",
+      "command": "${workspaceFolder}/gradlew.bat :app:lintDebug",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Gradle: ktlint Format",
+      "type": "shell",
+      "command": "${workspaceFolder}/gradlew.bat :app:ktlintFormat",
+      "group": "build",
+      "problemMatcher": []
+    }
+  ]
+}

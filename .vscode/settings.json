@@ -1,0 +1,34 @@
+{
+  "errorLens.enabled": true,
+  "errorLens.enabledDiagnosticLevels": [
+    "error",
+    "warning",
+    "info"
+  ],
+  "errorLens.followCursor": "allLines",
+  "intellij.workspace.reloadOnBuildFileSave": "always",
+  "intellij.additionalJvmArgs": [
+    "-Djava.net.preferIPv4Stack=true"
+  ],
+  "intellij.completion.caseSensitivity": "firstLetter",
+  "kotlin.languageServer.enabled": false,
+  "android-dev-ext.appSourceRoot": "app/src/main",
+  "android-dev-ext.languageSupport": false,
+  "gradle.autoDetect": "on",
+  "gradle.nestedProjects": true,
+  "xml.validation.enabled": true,
+  "files.eol": "\n",
+  "files.insertFinalNewline": true,
+  "files.trimTrailingWhitespace": true,
+  "editor.rulers": [
+    120
+  ],
+  "[kotlin]": {
+    "editor.tabSize": 4,
+    "editor.insertSpaces": true
+  },
+  "[xml]": {
+    "editor.tabSize": 4,
+    "editor.insertSpaces": true
+  }
+}

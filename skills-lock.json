@@ -1,12 +1,5 @@
 {
   "skills": {
-    "android-clean-architecture": {
-      "commit": "1ac9ecb1785281ed310d049b8561e09f8df6888e",
-      "computedHash": "b5513d6cf5102d341e1aa93337752a4bcf4862d67cf4570dc1ae746df366c6ba",
-      "skillPath": "skills/android-clean-architecture/SKILL.md",
-      "source": "affaan-m/ECC",
-      "sourceType": "github"
-    },
     "compose-focus-navigation": {
       "commit": "a3114e54843e820b3f55b7718a5e1a4795aa1561",
       "computedHash": "664bcef7823350b8f16f3541adca4fcf331874113d8e28c47c09ee92de069f86",

@@ -106,9 +106,10 @@ Regardless of the final UI framework, the app follows a **3-Layer Clean Architec
 
 ### Layer Responsibilities
 
-- **Presentation Layer:** Renders UI, handles user input/focus traversal, observes reactive state, and triggers domain use cases.
-- **Domain Layer:** Pure, testable business logic with zero platform dependencies. Handles exact integer arithmetic (avoiding floating-point issues), Bangladeshi number-to-words conversion, and text formatting.
-- **Data Layer:** Manages offline persistence using a local relational database (for calculation history) and lightweight key-value storage (for user preferences).
+- **Module Layout:** Single Android application module (`:app`) organized by strict package boundaries (`di/`, `domain/`, `data/`, `ui/`, `ui/theme/`). Dependency direction is strictly unidirectional: `ui` → `domain`, `data` → `domain`, `di` → `data` / `domain` / `ui`.
+- **Presentation Layer (`ui/`):** Renders UI, handles user input/focus traversal, observes reactive state, and triggers domain use cases. Handles Android platform integrations such as `ClipboardManager` (Copy) and `Intent.ACTION_SEND` (Share) using formatted strings produced by the domain layer.
+- **Domain Layer (`domain/`):** **100% pure Kotlin with zero `android.*` imports** (`Context`, `Intent`, `ClipboardManager`, `Resources`, `R.string`, etc. are forbidden) so all business logic runs on pure JVM unit tests without Robolectric or an emulator. Accepts domain `Language` / numeral flags directly, uses `java.time` (`minSdk = 26`) if formatting timestamps, handles overflow-safe `Long` integer arithmetic, Bangladeshi number-to-words conversion, and returns plain formatted strings from `SummaryFormatter`.
+- **Data Layer (`data/`):** Manages offline persistence via Room (`@Entity`, `@Dao`, `@Database`) and Jetpack DataStore (`Context`-dependent) behind domain repository interfaces, mapping database entities to and from pure domain models.
 
 ---
 
@@ -125,19 +126,19 @@ Each entry holds:
 ### `NoteEntry`
 
 - `denomination: Int`
-- `looseCount: Int` (default `0`)
-- `bundleCount: Int` (default `0`)
-- `bundleSize: Int` (default `100`)
-- `totalNotes: Int` = `(bundleCount * bundleSize) + looseCount`
-- `subtotal: Long` = `denomination * totalNotes`
+- `looseCount: Int` (default `0`, validated `0..999_999`)
+- `bundleCount: Int` (default `0`, validated `0..999_999`)
+- `bundleSize: Int` (default `100`, validated `1..1000`)
+- `totalNotes: Long` = `(bundleCount.toLong() * bundleSize.toLong()) + looseCount.toLong()`
+- `subtotal: Long` = `denomination.toLong() * totalNotes` *(always multiply in `Long` to prevent `Int * Int` overflow)*
 
 ### `CashSession` (Saved History Record)
 
-- `id: String / Long` (Primary Key)
+- `id: Long` (Primary Key)
 - `title: String?` (Optional user label)
 - `createdAt: Long` (Unix timestamp)
 - `entries: List<NoteEntry>` (Serialized JSON or normalized child table)
-- `totalNotes: Int`
+- `totalNotes: Long`
 - `grandTotal: Long`
 - `targetAmount: Long?` (Optional target for cash matching)
 
@@ -145,7 +146,7 @@ Each entry holds:
 
 - `language: Language` (`BN` | `EN`)
 - `themeMode: ThemeMode` (`SYSTEM` | `LIGHT` | `DARK`)
-- `defaultBundleSize: Int` (default `100`)
+- `defaultBundleSize: Int` (default `100`, validated `1..1000`)
 - `useBengaliNumerals: Boolean`
 
 ---
@@ -169,24 +170,26 @@ Each entry holds:
 ## 6. Non-Functional Requirements
 
 - **Performance:** Input-to-total update latency must be `< 16ms` (instantaneous feel).
-- **Reliability:** Integer (`Long`) arithmetic only—no precision loss for large totals.
+- **Reliability:** Overflow-safe `Long` integer arithmetic only (`bundleCount.toLong() * bundleSize.toLong() + looseCount.toLong()`, `denomination.toLong() * totalNotes`)—never multiply counts as 32-bit `Int`, and enforce `1..1000` bounds on `bundleSize` alongside `0..999_999` per note input so neither subtotals nor multi-row sums can overflow.
 - **App Size:** Keep APK lightweight (especially important for utility apps in Bangladesh).
 - **Privacy:** Zero permissions required beyond basic OS needs; no analytics or tracking required for core functionality.
 
 ---
 
-## 7. Finalized Technology Stack
+## 7. Finalized Technology Stack & Pinned Versions
 
-- **Language & Platform:** Kotlin (Android Native, Android-only; `minSdk = 26`, `targetSdk = 35`)
-- **Dependency Injection:** Manual DI (`AppContainer` in `Application` class — zero DI framework overhead)
-- **Input Limits:** Max 6 digits (`999,999`) per note count field to prevent overflow and preserve layout integrity
-- **UI Engine & Components:** Jetpack Compose (`androidx.compose.foundation`) + **Compose Unstyled** (`com.composables:compose-unstyled`) with a fully custom Design System (no Material Theme / Material3 look)
+- **Language & Platform:** Kotlin `2.5.0` (Android Native, Android-only; `minSdk = 26`, `compileSdk = 37.1`, `targetSdk = 35`)
+- **Toolchain & Build System:** JDK `17`, Gradle `9.9.4` (Kotlin DSL), Android Gradle Plugin (AGP) `9.5.3` (built-in Kotlin support), KSP `2.3.16`, R8/ProGuard enabled; distributed as a lightweight signed Release `.apk` for direct sharing
+- **Dependency Injection:** Manual DI (`AppContainer` in `Application` class — zero DI framework overhead, single `:app` module)
+- **Input Limits & Overflow Guards:** Max 6 digits (`0..999_999`) per note count field (`looseCount` / `bundleCount`) and `1..1000` for `bundleSize`, enforced in both UI input sanitization and domain validation
+- **UI Engine & Components:** Jetpack Compose BOM `2026.12.00` (`androidx.compose.foundation`) + **Compose Unstyled** `2.11.0` (`com.composables:composeunstyled-*`) with a fully custom Design System (no Material Theme / Material3 look)
 - **Icons:** **Phosphor Icons** (imported individually as custom Vector Drawables in `res/drawable` for minimal APK size)
-- **App Icon & Logo:** Option 2 (`design/assets/app_icon.png`, `design/assets/app_logo.png`)
-- **Typography:** Plus Jakarta Sans (English UI), **JetBrains Mono** (numbers), Hind Siliguri / Noto Sans Bengali (Bangla UI)
+- **App Icon & Logo:** Option 2 (`design/assets/app_icon.png`, `design/assets/app_logo.png`) + Android WebP Adaptive & Monochrome launcher assets (`mipmap-anydpi/`, `mipmap-*/ic_launcher_foreground.webp`, `drawable-*/ic_adaptive_monochrome.webp`, `drawable/ic_launcher_background.xml`)
+- **Typography:** Plus Jakarta Sans (English UI), **JetBrains Mono** (numbers), Hind Siliguri (Bangla UI) — all bundled offline as static `.ttf` files in `res/font/`
 - **Color Palette:** **Emerald & Charcoal Fintech** (Light: `#F8FAFC` / `#FFFFFF` / `#E5E7EB` / `#059669`; Dark: `#09090B` / `#18181B` / `#27272A` / `#10B981`; Total Card: `#0F172A` → `#064E3B`) + per-note BDT color pills
 - **Architecture Pattern:** Clean Architecture + MVVM / Unidirectional Data Flow (`StateFlow`)
+- **Lifecycle & State:** AndroidX Lifecycle / ViewModel `2.11.1`
 - **Local Persistence:**
-  - **Room (SQLite)** for `CashSession` calculation history
-  - **Jetpack DataStore (Preferences)** for `AppSettings` (language, theme, bundle size, numeral style)
-- **Build & Distribution:** Gradle (Kotlin DSL) + R8/ProGuard enabled; distributed as a lightweight signed Release `.apk` for direct sharing
+  - **Room (SQLite)** `2.8.5` (`androidx.room` + KSP) for `CashSession` calculation history
+  - **Jetpack DataStore (Preferences)** `1.3.0` for `AppSettings` (language, theme, bundle size, numeral style)
+- **Lint & Quality Gates:** Kotlin `allWarningsAsErrors = true`, Android Lint (`warningsAsErrors = true`, `abortOnError = true`, `checkAllWarnings = true`) + `compose-lint-checks` `1.6.1`, `ktlint` `14.2.0` (`.editorconfig`), and `dev.detekt` `2.0.0-alpha.8` (`config/detekt/detekt.yml`), unified via `./gradlew qualityCheck`
